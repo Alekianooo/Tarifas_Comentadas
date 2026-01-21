@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Acompanhamento Tarifário – VORA Energia</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:ital,wght@0,200..1000;1,200..1000&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #001b29;
+      --green: #00f494;
+      --green-soft: #005f46;
+      --text: #e6f2ec;
+      --border: #133959;
+      --accent: #0a6d5a;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Nunito Sans", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, #000000, #001b29);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .btn-export {
+      background: var(--green);
+      color: #000;
+      border: none;
+      padding: 8px 16px;
+      border-radius: 4px;
+      font-weight: bold;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 13px;
+      transition: 0.3s;
+    }
+
+    .btn-export:hover {
+      background: #fff;
+      transform: scale(1.05);
+    }
+
+    .status-save {
+      font-size: 12px;
+      color: var(--green);
+      opacity: 0.8;
+    }
+
+    .container {
+      display: flex;
+      height: calc(100vh - 60px);
+    }
+
+    .sidebar {
+      width: 280px;
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+    }
+
+    .sidebar h2 {
+      font-size: 14px;
+      text-transform: uppercase;
+      color: var(--green);
+      padding: 12px 16px;
+      margin: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .dist-btn {
+      width: 100%;
+      padding: 10px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid #121f19;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .dist-btn:hover, .dist-btn.active {
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .main {
+      flex: 1;
+      padding: 24px;
+      overflow-y: auto;
+    }
+
+    .title {
+      font-size: 22px;
+      margin-bottom: 16px;
+      color: var(--green);
+    }
+
+    .section {
+      margin-bottom: 24px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+    }
+
+    .section h3 {
+      margin-top: 0;
+      margin-bottom: 8px;
+      font-size: 16px;
+      color: var(--green);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 120px;
+      background: #0a120e;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      padding: 10px;
+      resize: vertical;
+      font-family: inherit;
+      font-size: 14px;
+    }
+
+    footer {
+      font-size: 12px;
+      opacity: 0.6;
+      margin-top: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div style="display:flex; align-items:center; gap:16px;">
+    <h1>VORA Energia – Acompanhamento Tarifário</h1>
+  </div>
+  <div class="header-controls">
+    <span id="saveIndicator" class="status-save">Dados salvos localmente</span>
+    <button class="btn-export" onclick="exportarWord()">Download Word (.doc)</button>
+  </div>
+</header>
+
+<div class="container">
+  <aside class="sidebar">
+    <h2>Distribuidoras</h2>
+    <div id="listaDistribuidoras"></div>
+  </aside>
+
+  <main class="main">
+    <div class="title" id="nomeDistribuidora">Selecione uma distribuidora</div>
+
+    <div class="section">
+      <h3>FIO (TUSD)</h3>
+      <textarea id="fio" placeholder="Notas sobre Fio A/B..."></textarea>
+    </div>
+
+    <div class="section">
+      <h3>Encargos</h3>
+      <textarea id="encargo" placeholder="Notas sobre Encargos..."></textarea>
+    </div>
+
+    <div class="section">
+      <h3>TE – Tarifa de Energia</h3>
+      <textarea id="te" placeholder="Notas sobre Tarifa de Energia..."></textarea>
+    </div>
+  </main>
+</div>
+
+<script>
+  const distribuidoras = [
+    "Amazonas Energia (AME)", "CEEE Distribuição (CEEE-D)", "Celesc Distribuição (CELESC)",
+    "Celpa (CELPA)", "Celpe (CELPE)", "Cemar (CEMAR)", "Cemig Distribuição (CEMIG-D)",
+    "Cemirim (CEMIRIM)", "Cepisa (CEPISA)", "Ceron (CERON)", "CHESP (CHESP)", "Coelba (COELBA)",
+    "COCEL (COCEL)", "Copel Distribuição (COPEL-D)", "Cosern (COSERN)", "CPFL Paulista (CPFL-PA)",
+    "CPFL Piratininga (CPFL-PI)", "CPFL Santa Cruz (CPFL-SC)", "DEMEI (DEMEI)", "EDP ES", "EDP SP",
+    "EFLJC (EFLJC)", "Eletroacre (EAC)", "Eletrocar (ELETROCAR)", "Elektro (ELEKTRO)",
+    "Energisa Borborema (ENBOR)", "Energisa MG", "Energisa MS", "Energisa Minas Rio (EMR)",
+    "Energisa Paraíba (EPB)", "Energisa Sergipe (ESE)", "Energisa Sul-Sudeste (ESS)", "Energisa Tocantins (ETO)",
+    "Enel Ceará (ENEL CE)", "Enel Rio (ENEL RJ)", "Enel São Paulo (ENEL SP)", "Equatorial AL", "Equatorial AP",
+    "Equatorial GO", "Equatorial MA", "Equatorial PA", "Equatorial PI", "Hidropan (HIDROPAN)",
+    "Light (LIGHT)", "Muxenergia", "Neoenergia Brasília (CEB-D)", "Nova Palma Energia", "RGE Sul", "Roraima Energia"
+  ];
+
+  let data = JSON.parse(localStorage.getItem('vora_tarifas')) || {};
+  const indicator = document.getElementById("saveIndicator");
+  let atual = null;
+
+  // Inicialização da lista
+  const lista = document.getElementById("listaDistribuidoras");
+  distribuidoras.forEach(d => {
+    const btn = document.createElement("button");
+    btn.className = "dist-btn";
+    btn.textContent = d;
+    btn.onclick = () => selecionar(d, btn);
+    lista.appendChild(btn);
+  });
+
+  function selecionar(nomeDist, btn) {
+    document.querySelectorAll('.dist-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    atual = nomeDist;
+    document.getElementById("nomeDistribuidora").textContent = nomeDist;
+    document.getElementById("fio").value = data[nomeDist]?.fio || "";
+    document.getElementById("encargo").value = data[nomeDist]?.encargo || "";
+    document.getElementById("te").value = data[nomeDist]?.te || "";
+  }
+
+  function autoSalvar() {
+    if (!atual) return;
+    data[atual] = {
+      fio: document.getElementById("fio").value,
+      encargo: document.getElementById("encargo").value,
+      te: document.getElementById("te").value
+    };
+    localStorage.setItem('vora_tarifas', JSON.stringify(data));
+    indicator.textContent = "Salvando...";
+    setTimeout(() => { indicator.textContent = "Alterações salvas"; }, 700);
+  }
+
+  document.querySelectorAll('textarea').forEach(tx => tx.oninput = autoSalvar);
+
+  // FUNÇÃO DE EXPORTAÇÃO PARA WORD
+  function exportarWord() {
+    let conteudoHtml = `
+      <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+      <head><meta charset='utf-8'><title>Relatório Tarifário</title>
+      <style>
+        body { font-family: Arial, sans-serif; }
+        h1 { color: #005f46; border-bottom: 2px solid #00f494; }
+        h2 { color: #0a6d5a; margin-top: 20px; background: #f0f0f0; padding: 5px; }
+        h3 { color: #333; margin-bottom: 5px; }
+        p { white-space: pre-wrap; margin-bottom: 15px; font-size: 11pt; color: #444; }
+        .dist-block { page-break-inside: avoid; border: 1px solid #ccc; padding: 10px; margin-bottom: 20px; }
+      </style>
+      </head>
+      <body>
+        <h1>Relatório de Acompanhamento Tarifário - VORA Energia</h1>
+        <p>Data de exportação: ${new Date().toLocaleDateString()}</p>
+    `;
+
+    let temConteudo = false;
+
+    distribuidoras.forEach(d => {
+      const dData = data[d];
+      if (dData && (dData.fio || dData.encargo || dData.te)) {
+        temConteudo = true;
+        conteudoHtml += `
+          <div class="dist-block">
+            <h2>${d}</h2>
+            <h3>FIO (TUSD)</h3>
+            <p>${dData.fio || "Nenhuma nota inserida."}</p>
+            <h3>ENCARGOS</h3>
+            <p>${dData.encargo || "Nenhuma nota inserida."}</p>
+            <h3>TE - TARIFA DE ENERGIA</h3>
+            <p>${dData.te || "Nenhuma nota inserida."}</p>
+          </div>
+        `;
+      }
+    });
+
+    if (!temConteudo) {
+      alert("Não há dados salvos para exportar!");
+      return;
+    }
+
+    conteudoHtml += `</body></html>`;
+
+    const blob = new Blob(['\ufeff', conteudoHtml], {
+      type: 'application/msword'
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'Relatorio_Tarifario_VORA.doc';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+</script>
+
+</body>
+</html>
